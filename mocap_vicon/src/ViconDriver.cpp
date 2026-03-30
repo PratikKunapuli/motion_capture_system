@@ -85,7 +85,7 @@ bool ViconDriver::init() {
 
   // Configure the connection
   RCLCPP_INFO(this->nh->get_logger(), "Successfully Connect to Vicon server at %s", server_address.c_str());
-  client->SetStreamMode(ViconSDK::StreamMode::ClientPull);
+  client->SetStreamMode(ViconSDK::StreamMode::ServerPush);
   client->SetAxisMapping(ViconSDK::Direction::Forward,
       ViconSDK::Direction::Left, ViconSDK::Direction::Up);
   client->EnableSegmentData();
@@ -93,6 +93,15 @@ bool ViconDriver::init() {
     RCLCPP_WARN(this->nh->get_logger(), "Segment data cannot be enabled.");
     return false;
   }
+
+  client->EnableUnlabeledMarkerData();
+  if(!client->IsUnlabeledMarkerDataEnabled().Enabled) {
+    RCLCPP_WARN(this->nh->get_logger(), "Unlabeled marker data cannot be enabled.");
+  }
+
+  pub_unlabeled_markers = this->nh->create_publisher<geometry_msgs::msg::PoseArray>(
+      "mocap/unlabeled_markers", 10);
+
   RCLCPP_INFO(this->nh->get_logger(), "Successfully configure Vicon server at %s", server_address.c_str());
 
   // Need to wait for some time after enabling data else you get junk frames
@@ -157,6 +166,28 @@ void ViconDriver::handleFrame() {
   // Wait for all the threads to stop
   for(auto &thread : subject_threads) {
     thread.join();
+  }
+
+  // Publish unlabeled markers (point cloud)
+  {
+    unsigned int marker_count = client->GetUnlabeledMarkerCount().MarkerCount;
+    geometry_msgs::msg::PoseArray marker_msg;
+    marker_msg.header.stamp = nh->get_clock()->now();
+    marker_msg.header.frame_id = fixed_frame_id;
+    marker_msg.poses.reserve(marker_count);
+    for (unsigned int i = 0; i < marker_count; ++i) {
+      ViconSDK::Output_GetUnlabeledMarkerGlobalTranslation translation =
+        client->GetUnlabeledMarkerGlobalTranslation(i);
+      if (translation.Result == ViconSDK::Result::Success) {
+        geometry_msgs::msg::Pose pose;
+        pose.position.x = translation.Translation[0] / 1000.0;
+        pose.position.y = translation.Translation[1] / 1000.0;
+        pose.position.z = translation.Translation[2] / 1000.0;
+        pose.orientation.w = 1.0;
+        marker_msg.poses.push_back(pose);
+      }
+    }
+    pub_unlabeled_markers->publish(marker_msg);
   }
 
   // Send out warnings

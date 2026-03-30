@@ -27,6 +27,7 @@
 // #include <ros/ros.h>
 #include "rclcpp/rclcpp.hpp"
 #include <mocap_base/MoCapDriverBase.h>
+#include <geometry_msgs/msg/pose_array.hpp>
 #include "ViconDataStreamSDK_CPP/DataStreamClient.h" // From Vicon's SDK
 
 
@@ -106,6 +107,9 @@ class ViconDriver: public MoCapDriverBase {
 
     // For multi-threading
     boost::shared_mutex mtx;
+
+    // Publisher for unlabeled markers (point cloud)
+    rclcpp::Publisher<geometry_msgs::msg::PoseArray>::SharedPtr pub_unlabeled_markers;
 
 };
 }
