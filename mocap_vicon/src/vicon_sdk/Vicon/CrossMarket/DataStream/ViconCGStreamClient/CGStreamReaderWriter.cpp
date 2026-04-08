@@ -2,7 +2,7 @@
 //////////////////////////////////////////////////////////////////////////////////
 // MIT License
 //
-// Copyright (c) 2017 Vicon Motion Systems Ltd
+// Copyright (c) 2020 Vicon Motion Systems Ltd
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -82,7 +82,7 @@ bool VCGStreamReaderWriter::Fill()
       boost::asio::read( *m_pSocket, boost::asio::buffer( Raw(), Length() ) );
       
       SetOffset( sizeof( ViconCGStreamType::Enum ) );
-      ViconCGStreamType::UInt32 BlockLength;
+      ViconCGStreamType::UInt32 BlockLength = 0;
       Read( BlockLength );
       
       SetLength( Length() + BlockLength );

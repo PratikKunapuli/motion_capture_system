@@ -2,7 +2,7 @@
 //////////////////////////////////////////////////////////////////////////////////
 // MIT License
 //
-// Copyright (c) 2017 Vicon Motion Systems Ltd
+// Copyright (c) 2020 Vicon Motion Systems Ltd
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -32,8 +32,8 @@
 #include "StringFactory.h"
 
 #include "CoreAdapters.h"
+namespace ph = std::placeholders;
 
-using namespace boost::placeholders;
 namespace ViconDataStreamSDK
 {
 namespace CPP
@@ -79,7 +79,8 @@ namespace CPP
     Output_GetVersion Output;
     m_pClientImpl->m_pCoreClient->GetVersion( Output.Major, 
                                               Output.Minor, 
-                                              Output.Point );
+                                              Output.Point,
+                                              Output.Revision );
 
     return Output;
   }
@@ -89,7 +90,7 @@ namespace CPP
   Output_Connect Client::Connect( const String & HostName )
   {
     std::shared_ptr< ViconCGStreamClientSDK::ICGClient > pClient( ViconCGStreamClientSDK::ICGClient::CreateCGClient(), 
-                                                                    boost::bind( &ViconCGStreamClientSDK::ICGClient::Destroy, _1 ) );
+                                                                    std::bind( &ViconCGStreamClientSDK::ICGClient::Destroy, ph::_1 ) );
     Output_Connect Output;
     Output.Result = Adapt( m_pClientImpl->m_pCoreClient->Connect( pClient, HostName ) );
     
@@ -102,7 +103,7 @@ namespace CPP
                                                         const String & MulticastIP )
   {
     std::shared_ptr< ViconCGStreamClientSDK::ICGClient > pClient( ViconCGStreamClientSDK::ICGClient::CreateCGClient(), 
-                                                                    boost::bind( &ViconCGStreamClientSDK::ICGClient::Destroy, _1 ) );
+                                                                    std::bind( &ViconCGStreamClientSDK::ICGClient::Destroy, ph::_1 ) );
     Output_ConnectToMulticast Output;
     Output.Result = Adapt( m_pClientImpl->m_pCoreClient->ConnectToMulticast( pClient, LocalIP, MulticastIP ) );
     
@@ -166,6 +167,16 @@ namespace CPP
   {
     Output_EnableSegmentData Output;
     Output.Result = Adapt( m_pClientImpl->m_pCoreClient->EnableSegmentData() );
+
+    return Output;
+  }
+
+  // EnableLightweightSegmentData
+  CLASS_DECLSPEC
+    Output_EnableLightweightSegmentData Client::EnableLightweightSegmentData()
+  {
+    Output_EnableLightweightSegmentData Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->EnableLightweightSegmentData() );
 
     return Output;
   }
@@ -237,6 +248,13 @@ namespace CPP
     return Output;
   }
 
+  ViconDataStreamSDK::CPP::Output_EnableCameraCalibrationData Client::EnableCameraCalibrationData()
+  {
+    Output_EnableCameraCalibrationData Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->EnableCameraCalibrationData() );
+    return Output;
+  }
+
   // Enable debug data
   CLASS_DECLSPEC
   Output_EnableDebugData Client::EnableDebugData()
@@ -255,7 +273,17 @@ namespace CPP
 
     return Output;
   }
+  
+  // DisableSegmentData
+  CLASS_DECLSPEC
+  Output_DisableLightweightSegmentData Client::DisableLightweightSegmentData()
+{
+    Output_DisableLightweightSegmentData Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->DisableLightweightSegmentData() );
 
+    return Output;
+  }
+  
   // DisableMarkerData
   CLASS_DECLSPEC
   Output_DisableMarkerData Client::DisableMarkerData()
@@ -323,6 +351,13 @@ namespace CPP
     return Output;
   }
 
+  Output_DisableCameraCalibrationData Client::DisableCameraCalibrationData()
+  {
+    Output_DisableCameraCalibrationData Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->DisableCameraCalibrationData() );
+    return Output;
+  }
+
   // Disable debug data
   CLASS_DECLSPEC
   Output_DisableDebugData Client::DisableDebugData()
@@ -339,6 +374,16 @@ namespace CPP
   {
     Output_IsSegmentDataEnabled Output;
     Output.Enabled = m_pClientImpl->m_pCoreClient->IsSegmentDataEnabled();
+
+    return Output;
+  }
+
+  // IsSegmentLightweightDataEnabled
+  CLASS_DECLSPEC
+  Output_IsLightweightSegmentDataEnabled Client::IsLightweightSegmentDataEnabled() const
+  {
+    Output_IsLightweightSegmentDataEnabled Output;
+    Output.Enabled = m_pClientImpl->m_pCoreClient->IsLightweightSegmentDataEnabled();
 
     return Output;
   }
@@ -409,6 +454,14 @@ namespace CPP
   {
     Output_IsVideoDataEnabled Output;
     Output.Enabled = m_pClientImpl->m_pCoreClient->IsVideoDataEnabled();
+
+    return Output;
+  }
+
+  ViconDataStreamSDK::CPP::Output_IsCameraCalibrationDataEnabled Client::IsCameraCalibrationDataEnabled() const
+  {
+    Output_IsCameraCalibrationDataEnabled Output;
+    Output.Enabled = m_pClientImpl->m_pCoreClient->IsCameraCalibrationDataEnabled();
 
     return Output;
   }
@@ -852,6 +905,19 @@ namespace CPP
     return Output;
   }
 
+  // GetSegmentStaticScale
+  CLASS_DECLSPEC
+    Output_GetSegmentStaticScale Client::GetSegmentStaticScale(const String & SubjectName,
+      const String & SegmentName) const
+  {
+    Output_GetSegmentStaticScale Output;
+    Output.Result = Adapt(m_pClientImpl->m_pCoreClient->GetSegmentStaticScale(SubjectName,
+      SegmentName,
+      Output.Scale));
+
+    return Output;
+  }
+
   // GetSegmentLocalTranslation
   CLASS_DECLSPEC
   Output_GetSegmentLocalTranslation Client::GetSegmentLocalTranslation( const String & SubjectName,
@@ -1018,7 +1084,7 @@ namespace CPP
   Output_GetUnlabeledMarkerGlobalTranslation Client::GetUnlabeledMarkerGlobalTranslation( const unsigned int MarkerIndex ) const
   {
     Output_GetUnlabeledMarkerGlobalTranslation Output;
-    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetUnlabeledMarkerGlobalTranslation( MarkerIndex, Output.Translation ) );
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetUnlabeledMarkerGlobalTranslation( MarkerIndex, Output.Translation, Output.MarkerID ) );
 
     return Output;
   }
@@ -1038,7 +1104,7 @@ namespace CPP
   Output_GetLabeledMarkerGlobalTranslation Client::GetLabeledMarkerGlobalTranslation( const unsigned int MarkerIndex ) const
   {
     Output_GetLabeledMarkerGlobalTranslation Output;
-    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetLabeledMarkerGlobalTranslation( MarkerIndex, Output.Translation ) );
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetLabeledMarkerGlobalTranslation( MarkerIndex, Output.Translation, Output.MarkerID ) );
 
     return Output;
   }
@@ -1082,18 +1148,43 @@ namespace CPP
 
   // GetDeviceOutputName
   CLASS_DECLSPEC
-  Output_GetDeviceOutputName Client::GetDeviceOutputName( const String  & DeviceName,
-                                                          const unsigned int   DeviceOutputIndex ) const
+    Output_GetDeviceOutputName Client::GetDeviceOutputName( const String  & DeviceName,
+      const unsigned int   DeviceOutputIndex ) const
   {
     Output_GetDeviceOutputName Output;
     std::string                          _DeviceOutputName;
+    std::string                          _DeviceOutputComponentName;
     ViconDataStreamSDK::Core::Unit::Enum _DeviceOutputUnit;
-    Output.Result =  Adapt( m_pClientImpl->m_pCoreClient->GetDeviceOutputName( DeviceName, 
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetDeviceOutputNameComponent( DeviceName,
+      DeviceOutputIndex,
+      _DeviceOutputName,
+      _DeviceOutputComponentName,
+      _DeviceOutputUnit ) );
+
+    // Set the output name to the component name, to avoid breaking existing clients as this was the previous behaviour
+    Output.DeviceOutputName.Set( _DeviceOutputComponentName.c_str(), *m_pClientImpl->m_pStringFactory.get() );
+    Output.DeviceOutputUnit = Adapt( _DeviceOutputUnit );
+
+    return Output;
+  }
+  
+  // GetDeviceOutputComponentName
+  CLASS_DECLSPEC
+  Output_GetDeviceOutputComponentName Client::GetDeviceOutputComponentName( const String  & DeviceName,
+                                                          const unsigned int   DeviceOutputIndex ) const
+  {
+    Output_GetDeviceOutputComponentName Output;
+    std::string                          _DeviceOutputName;
+    std::string                          _DeviceOutputComponentName;
+    ViconDataStreamSDK::Core::Unit::Enum _DeviceOutputUnit;
+    Output.Result =  Adapt( m_pClientImpl->m_pCoreClient->GetDeviceOutputNameComponent( DeviceName, 
                                                                                DeviceOutputIndex, 
-                                                                               _DeviceOutputName, 
+                                                                               _DeviceOutputName,
+                                                                               _DeviceOutputComponentName,
                                                                                _DeviceOutputUnit ) );
 
     Output.DeviceOutputName.Set( _DeviceOutputName.c_str(), *m_pClientImpl->m_pStringFactory.get() );
+    Output.DeviceOutputComponentName.Set( _DeviceOutputComponentName.c_str(), *m_pClientImpl->m_pStringFactory.get() );
     Output.DeviceOutputUnit = Adapt( _DeviceOutputUnit );
     
     return Output;
@@ -1113,6 +1204,22 @@ namespace CPP
     return Output;
   }
 
+  // GetDeviceOutputValue
+  CLASS_DECLSPEC
+    Output_GetDeviceOutputValue Client::GetDeviceOutputValue( const String & DeviceName,
+                                                              const String & DeviceOutputName,
+                                                              const String & DeviceOutputComponentName ) const
+  {
+    Output_GetDeviceOutputValue Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetDeviceOutputValue( DeviceName,
+      DeviceOutputName,
+      DeviceOutputComponentName,
+      Output.Value,
+      Output.Occluded ) );
+
+    return Output;
+  }
+
   // GetDeviceOutputSubsamples
   CLASS_DECLSPEC
   Output_GetDeviceOutputSubsamples Client::GetDeviceOutputSubsamples( const String & DeviceName,
@@ -1123,6 +1230,22 @@ namespace CPP
                                                                                     DeviceOutputName, 
                                                                                     Output.DeviceOutputSubsamples, 
                                                                                     Output.Occluded ) );
+
+    return Output;
+  }
+
+  // GetDeviceOutputSubsamples
+  CLASS_DECLSPEC
+    Output_GetDeviceOutputSubsamples Client::GetDeviceOutputSubsamples( const String & DeviceName,
+                                                                        const String & DeviceOutputName,
+                                                                        const String & DeviceOutputComponentName ) const
+  {
+    Output_GetDeviceOutputSubsamples Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetDeviceOutputSubsamples( DeviceName,
+      DeviceOutputName,
+      DeviceOutputComponentName,
+      Output.DeviceOutputSubsamples,
+      Output.Occluded ) );
 
     return Output;
   }
@@ -1139,6 +1262,24 @@ namespace CPP
                                                                                Subsample,
                                                                                Output.Value, 
                                                                                Output.Occluded ) );
+
+    return Output;
+  }
+
+  // GetDeviceOutputValue
+  CLASS_DECLSPEC
+    Output_GetDeviceOutputValue Client::GetDeviceOutputValue( const String & DeviceName,
+                                                              const String & DeviceOutputName,
+                                                              const String & DeviceOutputComponentName,
+                                                              const unsigned int Subsample ) const
+  {
+    Output_GetDeviceOutputValue Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetDeviceOutputValue( DeviceName,
+      DeviceOutputName,
+      DeviceOutputComponentName,
+      Subsample,
+      Output.Value,
+      Output.Occluded ) );
 
     return Output;
   }
@@ -1204,7 +1345,7 @@ namespace CPP
 
     if( Output.Result == Result::Success )
     {
-      Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetGlobalForceVector( ForcePlateID, Subsample, Output.ForceVector ) );
+      Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetGlobalForceVectorAtSample( ForcePlateID, Subsample, Output.ForceVector ) );
     }
     else
     {
@@ -1227,7 +1368,7 @@ namespace CPP
 
     if( Output.Result == Result::Success )
     {
-      Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetGlobalMomentVector( ForcePlateID, Subsample, Output.MomentVector ) );
+      Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetGlobalMomentVectorAtSample( ForcePlateID, Subsample, Output.MomentVector ) );
     }
     else
     {
@@ -1250,7 +1391,7 @@ namespace CPP
 
     if( Output.Result == Result::Success )
     {
-      Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetGlobalCentreOfPressure( ForcePlateID, Subsample, Output.CentreOfPressure ) );
+      Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetGlobalCentreOfPressureAtSample( ForcePlateID, Subsample, Output.CentreOfPressure ) );
     }
     else
     {
@@ -1331,11 +1472,31 @@ namespace CPP
   }
 
   CLASS_DECLSPEC
+  Output_GetCameraCount Client::GetDynamicCameraCount() const
+  {
+    Output_GetCameraCount Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetDynamicCameraCount( Output.CameraCount ) );
+
+    return Output;
+  }
+
+  CLASS_DECLSPEC
   Output_GetCameraName Client::GetCameraName( unsigned int i_CameraIndex ) const
   {
     Output_GetCameraName Output;
     std::string _CameraName;
     Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetCameraName( i_CameraIndex, _CameraName ) );
+    Output.CameraName.Set( _CameraName.c_str(),* m_pClientImpl->m_pStringFactory.get() );
+
+    return Output;
+  }
+
+  CLASS_DECLSPEC
+  Output_GetCameraName Client::GetDynamicCameraName( unsigned int i_CameraIndex ) const
+  {
+    Output_GetCameraName Output;
+    std::string _CameraName;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetDynamicCameraName( i_CameraIndex, _CameraName ) );
     Output.CameraName.Set( _CameraName.c_str(),* m_pClientImpl->m_pStringFactory.get() );
 
     return Output;
@@ -1400,6 +1561,105 @@ namespace CPP
   }
 
   CLASS_DECLSPEC
+  Output_GetCameraSensorMode Client::GetCameraSensorMode( const std::string & i_rCameraName ) const
+  {
+    Output_GetCameraSensorMode Output;
+    std::string _SensorMode;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetCameraSensorMode(i_rCameraName, _SensorMode ) );
+    Output.SensorMode.Set( _SensorMode.c_str(), *m_pClientImpl->m_pStringFactory.get() );
+
+    return Output;
+  }
+
+  CLASS_DECLSPEC
+  Output_GetCameraWindowSize Client::GetCameraWindowSize( const std::string & i_rCameraName ) const
+  {
+    Output_GetCameraWindowSize Output;
+    Output.Result = Adapt(m_pClientImpl->m_pCoreClient->GetCameraWindowSize(
+      i_rCameraName,
+      Output.WindowStartX,
+      Output.WindowStartY,
+      Output.WindowWidth,
+      Output.WindowHeight ));
+
+    return Output;
+  }
+
+  CLASS_DECLSPEC
+  Output_GetCameraGlobalTranslation Client::GetCameraGlobalTranslation(const std::string& i_rCameraName) const
+  {
+    Output_GetCameraGlobalTranslation Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetCameraGlobalTranslation( i_rCameraName, 
+                                                                                      Output.Translation ) );
+    return Output;
+  }
+
+  CLASS_DECLSPEC
+  Output_GetCameraGlobalRotationHelical Client::GetCameraGlobalRotationHelical(const std::string& i_rCameraName) const
+  {
+    Output_GetCameraGlobalRotationHelical Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetCameraGlobalRotationHelical( i_rCameraName, 
+                                                                                         Output.Rotation ) );
+    return Output;
+  }
+
+  CLASS_DECLSPEC
+  Output_GetCameraGlobalRotationMatrix Client::GetCameraGlobalRotationMatrix(const std::string & i_rCameraName) const
+  {
+    Output_GetCameraGlobalRotationMatrix Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetCameraGlobalRotationMatrix( i_rCameraName, 
+                                                                                         Output.Rotation ) );
+    return Output;
+  }
+
+
+  CLASS_DECLSPEC
+  Output_GetCameraGlobalRotationQuaternion Client::GetCameraGlobalRotationQuaternion(const std::string& i_rCameraName) const
+  {
+    Output_GetCameraGlobalRotationQuaternion Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetCameraGlobalRotationQuaternion( i_rCameraName, 
+                                                                                            Output.Rotation ) );
+    return Output;
+  }
+
+  CLASS_DECLSPEC
+  Output_GetCameraGlobalRotationEulerXYZ Client::GetCameraGlobalRotationEulerXYZ(const std::string& i_rCameraName) const
+  {
+    Output_GetCameraGlobalRotationEulerXYZ Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetCameraGlobalRotationEulerXYZ( i_rCameraName, 
+                                                                                          Output.Rotation ) );
+    return Output;
+  }
+
+  CLASS_DECLSPEC
+  Output_GetCameraPrincipalPoint Client::GetCameraPrincipalPoint(const std::string & i_rCameraName ) const
+  {
+    Output_GetCameraPrincipalPoint Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetCameraPrincipalPoint( i_rCameraName,
+                                                                                  Output.PrincipalPointX,
+                                                                                  Output.PrincipalPointY) );
+    return Output;
+  }
+
+  CLASS_DECLSPEC
+  Output_GetCameraFocalLength Client::GetCameraFocalLength(const std::string & i_rCameraName) const
+  {
+    Output_GetCameraFocalLength Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetCameraFocalLength( i_rCameraName,
+                                                                               Output.FocalLength) );
+    return Output;
+  }
+
+  CLASS_DECLSPEC
+  Output_GetCameraLensParameters Client::GetCameraLensParameters(const std::string & i_rCameraName) const
+  {
+    Output_GetCameraLensParameters Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->GetCameraLensParameters( i_rCameraName,
+                                                                               Output.LensParameters) );
+    return Output;
+  }
+
+  CLASS_DECLSPEC
   Output_GetCentroidCount Client::GetCentroidCount( const std::string & i_rCameraName ) const
   {
     Output_GetCentroidCount Output;
@@ -1436,6 +1696,21 @@ namespace CPP
   }
 
   CLASS_DECLSPEC
+    Output_GetGreyscaleBlobSubsampleInfo Client::GetGreyscaleBlobSubsampleInfo(const std::string & i_rCameraName) const
+  {
+    Output_GetGreyscaleBlobSubsampleInfo Output;
+    Output.Result = Adapt(m_pClientImpl->m_pCoreClient->GetGreyscaleBlobSubsampleInfo(
+      i_rCameraName,
+      Output.TwiceOffsetX,
+      Output.TwiceOffsetY,
+      Output.SensorPixelsPerImagePixelX,
+      Output.SensorPixelsPerImagePixelY
+    ));
+
+    return Output;
+  }
+
+  CLASS_DECLSPEC
   Output_GetGreyscaleBlob Client::GetGreyscaleBlob( const std::string & i_rCameraName, const unsigned int i_BlobIndex ) const
   {
     Output_GetGreyscaleBlob Output;
@@ -1458,6 +1733,8 @@ namespace CPP
       Output.m_Format  = (*VideoFramePtr).m_Format;
       Output.m_Width   = (*VideoFramePtr).m_Width;
       Output.m_Height  = (*VideoFramePtr).m_Height;
+      Output.m_OffsetX = (*VideoFramePtr).m_Position[0];
+      Output.m_OffsetY = (*VideoFramePtr).m_Position[1];
 
       Output.m_Data.reset( new std::vector< unsigned char >( (*VideoFramePtr).m_VideoData.size() ) );
       try
@@ -1482,6 +1759,48 @@ namespace CPP
     Output_SetCameraFilter Output;
 
     Output.Result = Adapt( m_pClientImpl->m_pCoreClient->SetCameraFilter( i_rCameraIdsForCentroids, i_rCameraIdsForBlobs, i_rCameraIdsForVideo ) );
+    return Output;
+  }
+
+  CLASS_DECLSPEC
+  Output_ClearSubjectFilter Client::ClearSubjectFilter()
+  {
+    Output_ClearSubjectFilter Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->ClearSubjectFilter() );
+    return Output;
+  }
+
+  CLASS_DECLSPEC
+  Output_AddToSubjectFilter Client::AddToSubjectFilter( const String& SubjectName)
+  {
+    Output_AddToSubjectFilter Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->AddToSubjectFilter( SubjectName ) );
+    return Output;
+  }
+
+  CLASS_DECLSPEC
+  Output_SetTimingLogFile Client::SetTimingLogFile(const String & ClientLog, const String & StreamLog)
+  {
+    Output_SetTimingLogFile Output;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->SetTimingLog( ClientLog, StreamLog ) );
+    return Output;
+  };
+
+  CLASS_DECLSPEC
+  Output_ConfigureWireless Client::ConfigureWireless()
+  {
+    Output_ConfigureWireless Output;
+    std::string Error;
+    Output.Result = Adapt( m_pClientImpl->m_pCoreClient->ConfigureWireless( Error ) );
+    Output.Error = Error;
+    return Output;
+  }
+
+  CLASS_DECLSPEC
+  Output_SetConnectionTimeout Client::SetConnectionTimeout( unsigned int i_Timeout )
+  {
+    Output_SetConnectionTimeout Output;
+    Output.Result = Adapt(m_pClientImpl->m_pCoreClient->SetConnectionTimeout( i_Timeout ));
     return Output;
   }
 

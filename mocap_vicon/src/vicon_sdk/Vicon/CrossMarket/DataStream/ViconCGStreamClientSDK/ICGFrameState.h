@@ -2,7 +2,7 @@
 //////////////////////////////////////////////////////////////////////////////////
 // MIT License
 //
-// Copyright (c) 2017 Vicon Motion Systems Ltd
+// Copyright (c) 2020 Vicon Motion Systems Ltd
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -29,12 +29,14 @@
 #include <ViconCGStream/CameraCalibrationHealth.h>
 #include <ViconCGStream/CameraCalibrationInfo.h>
 #include <ViconCGStream/CameraInfo.h>
+#include <ViconCGStream/CameraSensorInfo.h>
 #include <ViconCGStream/CameraWand2d.h>
 #include <ViconCGStream/CameraWand3d.h>
 #include <ViconCGStream/Centroids.h>
 #include <ViconCGStream/CentroidTracks.h>
 #include <ViconCGStream/CentroidWeights.h>
 #include <ViconCGStream/DeviceInfo.h>
+#include <ViconCGStream/DynamicCameraCalibrationInfo.h>
 #include <ViconCGStream/ChannelInfo.h>
 #include <ViconCGStream/VoltageFrame.h>
 #include <ViconCGStream/ForceFrame.h>
@@ -42,12 +44,14 @@
 #include <ViconCGStream/CentreOfPressureFrame.h>
 #include <ViconCGStream/SubjectInfo.h>
 #include <ViconCGStream/SubjectTopology.h>
+#include <ViconCGStream/SubjectScale.h>
 #include <ViconCGStream/SubjectHealth.h>
 #include <ViconCGStream/ObjectQuality.h>
 #include <ViconCGStream/FrameInfo.h>
 #include <ViconCGStream/FrameRateInfo.h>
 #include <ViconCGStream/HardwareFrameInfo.h>
 #include <ViconCGStream/LatencyInfo.h>
+#include <ViconCGStream/LightweightSegments.h>
 #include <ViconCGStream/LocalSegments.h>
 #include <ViconCGStream/GlobalSegments.h>
 #include <ViconCGStream/LabeledRecons.h>
@@ -55,6 +59,7 @@
 #include <ViconCGStream/LabeledReconRayAssignments.h>
 #include <ViconCGStream/VideoFrame.h>
 #include <ViconCGStream/GreyscaleBlobs.h>
+#include <ViconCGStream/GreyscaleSubsampledBlobs.h>
 #include <ViconCGStream/GreyscaleBlobsDetail.h>
 #include <ViconCGStream/EdgePairs.h>
 #include <ViconCGStream/Timecode.h>
@@ -67,6 +72,7 @@
 #include <ViconCGStream/FrameRateInfo.h>
 
 #include <boost/optional.hpp>
+#include <memory>
 #include <vector>
 
 #include "ICGClient.h"
@@ -74,68 +80,7 @@
 namespace ViconCGStreamClientSDK
 {
 
-class VVideoFramePtr
-{
-public:
-
-  VVideoFramePtr()
-  : m_pClient( 0 )
-  , m_pVideoFrame( 0 )
-  {
-  }
-  
-  VVideoFramePtr( ICGClient * i_pClient, ViconCGStream::VVideoFrame * i_pVideoFrame )
-  : m_pClient( i_pClient )
-  , m_pVideoFrame( i_pVideoFrame )
-  {
-  }
-
-  VVideoFramePtr( const VVideoFramePtr & i_rVideoFramePtr )
-  : m_pClient( i_rVideoFramePtr.m_pClient )
-  , m_pVideoFrame( i_rVideoFramePtr.m_pVideoFrame )
-  {
-    if ( m_pClient && m_pVideoFrame )
-    {
-      m_pClient->VideoFrameAddRef( m_pVideoFrame );
-    }
-  }
-  
-  ~VVideoFramePtr()
-  {
-    Clear();
-  }
-  
-  const ViconCGStream::VVideoFrame & operator * () const
-  {
-    return *m_pVideoFrame;
-  }
-  
-  ViconCGStream::VVideoFrame & operator * ()
-  {
-    return *m_pVideoFrame;
-  }
-
-  explicit operator bool()
-  {
-    return m_pClient && m_pVideoFrame;
-  }
-
-  void Clear()
-  {
-    if( m_pClient && m_pVideoFrame )
-    {
-      m_pClient->VideoFrameRelease( m_pVideoFrame );
-      m_pClient = 0;
-      m_pVideoFrame = 0;
-    }
-  }
-
-private:
-
-  ICGClient * m_pClient;  
-  ViconCGStream::VVideoFrame * m_pVideoFrame;
-};
-
+typedef std::shared_ptr< const ViconCGStream::VVideoFrame > VVideoFramePtr;
 
 class ICGFrameState
 {
@@ -153,14 +98,17 @@ public:
   ViconCGStream::VCameraCalibrationHealth              m_CameraCalibrationHealth;
   std::vector< ViconCGStream::VCameraCalibrationInfo > m_CameraCalibrations;
   std::vector< ViconCGStream::VCameraInfo >            m_Cameras;
+  std::vector< ViconCGStream::VCameraSensorInfo >      m_CamerasSensorInfo;
   std::vector< ViconCGStream::VEdgePairs >             m_EdgePairs;
   std::vector< ViconCGStream::VGreyscaleBlobs >        m_GreyscaleBlobs;
+  std::vector< ViconCGStream::VGreyscaleSubsampledBlobs > m_GreyscaleSubsampledBlobs;
   std::vector< ViconCGStream::VCentroids >             m_Centroids;
   std::vector< ViconCGStream::VCentroidTracks >        m_CentroidTracks;
   std::vector< ViconCGStream::VCentroidWeights >       m_CentroidWeights;
   std::vector< VVideoFramePtr >                        m_VideoFrames;
   std::vector< ViconCGStream::VCameraWand2d >          m_CameraWand2d;
   std::vector< ViconCGStream::VCameraWand3d >          m_CameraWand3d;
+  std::vector< ViconCGStream::VDynamicCameraCalibrationInfo > m_DynamicCameraCalibrationInfo;
 
   // Reconstructions
   ViconCGStream::VUnlabeledRecons                      m_UnlabeledRecons;
@@ -187,10 +135,12 @@ public:
   // Subjects
   std::vector< ViconCGStream::VSubjectInfo >           m_Subjects;
   std::vector< ViconCGStream::VSubjectTopology >       m_SubjectTopologies;
+  std::vector< ViconCGStream::VSubjectScale >          m_SubjectScales;
   std::vector< ViconCGStream::VSubjectHealth >         m_SubjectHealths;
   std::vector< ViconCGStream::VObjectQuality >         m_ObjectQualities;
   std::vector< ViconCGStream::VGlobalSegments >        m_GlobalSegments;
   std::vector< ViconCGStream::VLocalSegments >         m_LocalSegments;
+  std::vector< ViconCGStream::VLightweightSegments >   m_LightweightSegments;
 };
 
 } // End of namespace ViconCGStreamClientSDK

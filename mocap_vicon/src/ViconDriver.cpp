@@ -85,9 +85,7 @@ bool ViconDriver::init() {
 
   // Configure the connection
   RCLCPP_INFO(this->nh->get_logger(), "Successfully Connect to Vicon server at %s", server_address.c_str());
-  client->SetStreamMode(ViconSDK::StreamMode::ServerPush);
-  client->SetAxisMapping(ViconSDK::Direction::Forward,
-      ViconSDK::Direction::Left, ViconSDK::Direction::Up);
+
   client->EnableSegmentData();
   if(!client->IsSegmentDataEnabled().Enabled) {
     RCLCPP_WARN(this->nh->get_logger(), "Segment data cannot be enabled.");
@@ -98,6 +96,10 @@ bool ViconDriver::init() {
   if(!client->IsUnlabeledMarkerDataEnabled().Enabled) {
     RCLCPP_WARN(this->nh->get_logger(), "Unlabeled marker data cannot be enabled.");
   }
+
+  client->SetStreamMode(ViconSDK::StreamMode::ServerPush);
+  client->SetAxisMapping(ViconSDK::Direction::Forward,
+      ViconSDK::Direction::Left, ViconSDK::Direction::Up);
 
   pub_unlabeled_markers = this->nh->create_publisher<geometry_msgs::msg::PoseArray>(
       "mocap/unlabeled_markers", 10);
